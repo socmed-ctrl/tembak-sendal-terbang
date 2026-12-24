@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Pistol Sandal</title>
+<style>
+  * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+  html, body { height: 100%; overflow: hidden; position: fixed; inset: 0; background: #0d1b4f; color: #fff; touch-action: none; -webkit-user-select: none; user-select: none; font-family: -apple-system, "Helvetica Neue", sans-serif; }
+  section { position: absolute; inset: 0; padding: calc(env(safe-area-inset-top) + 20px) 20px calc(env(safe-area-inset-bottom) + 16px); display: none; flex-direction: column; gap: 14px; }
+  section.buka { display: flex; }
+  #awal { justify-content: center; gap: 22px; padding-left: 28px; padding-right: 28px; }
+  h1 { font-size: 40px; line-height: 1.05; }
+  p { font-size: 18px; line-height: 1.45; color: #cfdaff; }
+  button { font-family: inherit; font-size: 18px; font-weight: 600; line-height: 1; color: #fff; border: 0; border-radius: 16px; background: #26409a; min-height: 58px; touch-action: none; }
+  #izin { background: #e3202b; font-size: 22px; min-height: 72px; }
+  /* Semua di bawah bilah atas adalah tombol tembak, sampai ke tepi layar. */
+  #main { padding: 0; gap: 0; }
+  #bilah { padding: calc(env(safe-area-inset-top) + 8px) 16px 14px; display: grid; gap: 8px; }
+  #bilah button { min-height: 44px; font-size: 16px; border-radius: 12px; padding: 0 14px; }
+  #atas { display: flex; justify-content: space-between; align-items: baseline; font-size: 18px; font-variant-numeric: tabular-nums; }
+  #skor { font-size: 30px; font-weight: 700; }
+  #tembak { flex: 1; width: 100%; border-radius: 0; padding-bottom: env(safe-area-inset-bottom); background: #e3202b; font-size: 40px; font-weight: 800; }
+  #tembak.tekan { background: #ff8a5c; }
+  #tembak.kosong { background: #6a2b3c; }
+  #bawah { display: flex; gap: 10px; align-items: center; }
+  label { flex: 1; min-width: 0; display: grid; font-size: 13px; line-height: 1.2; color: #cfdaff; }
+  input { width: 100%; margin: 0; touch-action: pan-x; accent-color: #ffc56b; height: 28px; }
+  #galat { color: #ffc56b; min-height: 1.4em; }
+</style>
+</head>
+<body>
+<section id="awal" class="buka">
+  <h1>HP ini jadi pistol</h1>
+  <p>Pegang tegak seperti remote. Arahkan ujung atas HP ke tengah layar projector, lalu tekan tombol.</p>
+  <button id="izin">Aktifkan pistol</button>
+  <p id="galat" role="status"></p>
+</section>
+<section id="main">
+  <div id="bilah">
+    <div id="atas"><span id="skor">0</span><span id="status">Menyambung…</span></div>
+    <div id="bawah"><button id="tengah">Tengahkan</button><button id="jeda">Jeda</button><label>Sensitivitas <input id="sens" type="range" min="0.5" max="2.2" step="0.05"></label></div>
+  </div>
+  <button id="tembak">TEMBAK</button>
+</section>
+<script type="module">
+import { buatBidikan } from './bidikan.js';
+const $ = (id) => document.getElementById(id);
+const bidikan = buatBidikan();
+const RELAY = location.hostname.endsWith('.github.io') ? 'wss://pongo.tail43bc0a.ts.net:10000' : `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`;
+const ruang = new URLSearchParams(location.search).get('r') || '';
+let ws, siap = false, ada = false, terakhir = 0;
+
+$('sens').value = localStorage.getItem('sens') || 1;
+bidikan.sens = Number($('sens').value);
+$('sens').oninput = () => { bidikan.sens = Number($('sens').value); localStorage.setItem('sens', bidikan.sens); };
+
+const kirim = (o) => { if (ws?.readyState === 1) ws.send(JSON.stringify(o)); };
+function sambung() {
+  ws = new WebSocket(`${RELAY}/ws?role=pad&r=${encodeURIComponent(ruang)}`);
+  ws.onopen = () => { $('status').textContent = 'Tersambung'; };
+  ws.onclose = () => { $('status').textContent = 'Terputus…'; setTimeout(sambung, 800); };
+  ws.onmessage = (e) => {
+    const m = JSON.parse(e.data);
+    if ('skor' in m) {
+      $('skor').textContent = m.skor.toLocaleString('id-ID');
+      const kosong = m.state === 'main' && m.isi;
+      $('tembak').classList.toggle('kosong', kosong);
+      $('tembak').textContent = kosong ? 'MENGISI' : 'TEMBAK';
+      $('jeda').textContent = m.state === 'jeda' ? 'Lanjut' : 'Jeda';
+    }
+  };
+}
+
+function gerak(e) {
+  if (e.alpha == null || e.beta == null) return;
+  ada = true;
+  const a = bidikan.baca(e.alpha, e.beta, e.timeStamp);
+  // Lewatkan data bila antrean penuh, supaya bidikan tidak tertinggal.
+  if (siap && ws?.bufferedAmount < 400) kirim({ a });
+}
+
+$('izin').onclick = async () => {
+  try {
+    if (!/^[a-z0-9]{10}$/.test(ruang)) throw new Error('Buka halaman ini dengan memindai QR di layar game.');
+    if (!window.isSecureContext) throw new Error('Halaman harus dibuka lewat alamat https.');
+    if (typeof DeviceOrientationEvent === 'undefined') throw new Error('HP ini tidak punya sensor arah.');
+    if (DeviceOrientationEvent.requestPermission && await DeviceOrientationEvent.requestPermission() !== 'granted')
+      throw new Error('Izin gerak ditolak. Tutup tab ini, buka lagi, lalu pilih Izinkan.');
+    addEventListener('deviceorientation', gerak);
+    $('galat').textContent = 'Membaca sensor…';
+    await new Promise((r) => setTimeout(r, 500));
+    if (!ada) throw new Error('Sensor tidak mengirim data.');
+    bidikan.tengahkan();
+    siap = true;
+    $('awal').classList.remove('buka'); $('main').classList.add('buka');
+    sambung();
+    layarNyala();
+  } catch (err) { $('galat').textContent = err.message; }
+};
+const layarNyala = () => navigator.wakeLock?.request('screen').catch(() => {});
+document.addEventListener('visibilitychange', () => { if (siap && !document.hidden) layarNyala(); });
+
+$('tembak').addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  // Jeda singkat setelah tembakan sebelumnya mencegah ketukan ganda.
+  if (e.timeStamp - terakhir < 120) return;
+  terakhir = e.timeStamp;
+  kirim({ f: 1, a: bidikan.nilai });
+  navigator.vibrate?.(40);
+  $('tembak').classList.add('tekan'); setTimeout(() => $('tembak').classList.remove('tekan'), 90);
+});
+$('tengah').addEventListener('pointerdown', () => { bidikan.tengahkan(); kirim({ a: bidikan.nilai }); });
+$('jeda').addEventListener('pointerdown', () => kirim({ jeda: 1 }));
+</script>
+</body>
+</html>

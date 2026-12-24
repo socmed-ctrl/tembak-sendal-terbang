@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="description" content="Bidik sendal terbang, lewati 10 level sampai Raja Sandal. Main langsung di browser.">
+<meta property="og:title" content="Tembak Sendal Terbang">
+<meta property="og:description" content="Bidik sendal terbang, lewati 10 level sampai Raja Sandal.">
+<meta property="og:image" content="https://socmed-ctrl.github.io/tembak-sendal-terbang/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<title>Tembak Sendal Terbang</title>
+<style>
+  @font-face { font-family: Fira; font-weight: 700; src: url(font/fira-sans-condensed-latin-700-normal.woff2); }
+  @font-face { font-family: Fira; font-weight: 800; src: url(font/fira-sans-condensed-latin-800-normal.woff2); }
+  @font-face { font-family: Fira; font-weight: 800; font-style: italic; src: url(font/fira-sans-condensed-latin-800-italic.woff2); }
+  :root { --u: min(1vw, 1.778dvh); --gold: #ffc52e; --navy: #0b1f6b; --garis: #5cb4ff; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; overflow: hidden; touch-action: none; overscroll-behavior: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; background: #060b24; }
+  body { font-family: Fira, "Arial Narrow", sans-serif; font-weight: 700; color: #fff; cursor: none; user-select: none; text-shadow: 0 .1em .4em rgba(4, 9, 34, .8); }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .hud { position: fixed; pointer-events: none; }
+  #kiri { left: calc(2.4*var(--u)); top: calc(1.8*var(--u)); }
+  #kanan { right: calc(2.4*var(--u)); top: calc(1.8*var(--u)); text-align: right; }
+  .kecil { font-size: calc(1.7*var(--u)); }
+  #skor { font-size: calc(4.8*var(--u)); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+  #ronde { font-size: calc(3*var(--u)); font-weight: 800; line-height: 1.1; }
+  #nyawa { display: flex; gap: calc(.6*var(--u)); justify-content: flex-end; margin-top: calc(.6*var(--u)); }
+  #nyawa svg { width: calc(2.2*var(--u)); height: calc(2.2*var(--u)); }
+  #combo { color: var(--gold); font-size: calc(2.1*var(--u)); min-height: 1.3em; }
+  #target { left: 50%; top: calc(1.8*var(--u)); transform: translateX(-50%); text-align: center; }
+  #ikon { display: flex; gap: calc(.6*var(--u)); justify-content: center; margin-bottom: calc(.6*var(--u)); }
+  #ikon i { width: calc(2*var(--u)); height: calc(4*var(--u)); color: #fff; }
+  #ikon svg { width: 100%; height: 100%; display: block; overflow: visible; filter: drop-shadow(0 0 3px rgba(6,12,40,.6)); }
+  #ikon i.kena { color: var(--gold); }
+  #ikon i.lolos { opacity: .35; }
+  #ikon i.batas { margin-right: calc(1.3*var(--u)); position: relative; }
+  #ikon i.batas::after { content: ""; position: absolute; right: calc(-1.15*var(--u)); top: 0; height: 100%; width: calc(.2*var(--u)); background: var(--gold); }
+  #bar { width: calc(36*var(--u)); height: calc(2.4*var(--u)); border-radius: calc(1.2*var(--u)); border: calc(.3*var(--u)) solid #fff; background: rgba(8,16,54,.7); overflow: hidden; }
+  #bar b { display: block; height: 100%; background: var(--gold); transition: width .15s; }
+  #peluru { left: calc(2.4*var(--u)); bottom: calc(2.2*var(--u)); display: flex; gap: calc(.7*var(--u)); align-items: flex-end; }
+  #peluru b { width: calc(1.8*var(--u)); height: calc(5.4*var(--u)); border-radius: calc(.3*var(--u)); background: linear-gradient(#d5303a 72%, #e3b04b 72%); }
+  #peluru b.kosong { opacity: .2; }
+  #isi { font-size: calc(2.1*var(--u)); }
+  #bidik { left: 0; top: 0; z-index: 9; width: calc(5.4*var(--u)); height: calc(5.4*var(--u)); margin: calc(-2.7*var(--u)) 0 0 calc(-2.7*var(--u)); will-change: transform; }
+  #bidik svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 0 3px rgba(0,0,0,.8)); }
+  .poin { position: fixed; pointer-events: none; text-align: center; font-size: calc(3.4*var(--u)); font-weight: 800; line-height: 1; animation: naik 1.1s ease-out forwards; }
+  .poin small { display: block; color: var(--gold); font-size: .55em; margin-top: .2em; }
+  .poin.buruk { color: #ff7a6b; }
+  @keyframes naik { from { transform: translate(-50%, -80%); } 70% { opacity: 1; } to { transform: translate(-50%, -230%); opacity: 0; } }
+
+  #spanduk { left: 0; right: 0; top: 34%; text-align: center; opacity: 0; transition: opacity .35s; }
+  #spanduk.buka { opacity: 1; }
+  #spanduk h2 { font: italic 800 calc(8*var(--u))/1 Fira, sans-serif; color: var(--gold); -webkit-text-stroke: calc(1.1*var(--u)) var(--navy); paint-order: stroke fill; }
+  #spanduk p { font-size: calc(3*var(--u)); margin-top: calc(1*var(--u)); -webkit-text-stroke: calc(.5*var(--u)) rgba(8,20,74,.85); paint-order: stroke fill; }
+
+  .layar { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; gap: calc(3*var(--u)); background: rgba(5, 10, 40, .5); }
+  .layar.buka { display: flex; }
+  .kartu { background: rgba(11, 31, 107, .94); border: calc(.35*var(--u)) solid var(--garis); border-radius: calc(3*var(--u)); box-shadow: 0 0 calc(3*var(--u)) rgba(70, 150, 255, .6); padding: calc(3.2*var(--u)) calc(4.5*var(--u)); text-align: center; text-shadow: none; }
+  h1 { font: italic 800 calc(6*var(--u))/1 Fira, sans-serif; color: var(--gold); text-wrap: balance; }
+  #isiPanel { font-size: calc(2.5*var(--u)); line-height: 1.35; margin-top: calc(1.6*var(--u)); max-width: 22em; white-space: pre-line; }
+  .aksi { display: inline-block; margin-top: calc(2.6*var(--u)); background: var(--gold); color: var(--navy); font: italic 800 calc(2.9*var(--u))/1 Fira, sans-serif; padding: calc(1.4*var(--u)) calc(3.4*var(--u)); border-radius: calc(1.6*var(--u)); box-shadow: 0 calc(.6*var(--u)) 0 #e58a0b; animation: denyut 1.1s ease-in-out infinite; }
+  @keyframes denyut { 50% { transform: scale(1.05); } }
+  .hp { text-align: center; font-size: calc(1.9*var(--u)); line-height: 1.35; }
+  .hp img { width: calc(21*var(--u)); height: calc(21*var(--u)); background: #fff; border-radius: calc(1*var(--u)); display: block; margin: 0 auto calc(1.2*var(--u)); }
+
+  #akhir .kartu { display: grid; grid-template-columns: auto auto; gap: 0 calc(5*var(--u)); align-items: center; text-align: left; padding: calc(3*var(--u)) calc(5*var(--u)); }
+  #akhir h1 { grid-column: 1 / -1; text-align: center; margin-bottom: calc(2*var(--u)); }
+  #akhir .angka { font: 800 calc(8*var(--u))/1 Fira, sans-serif; font-variant-numeric: tabular-nums; }
+  #akhir .terbaik { font-size: calc(2.8*var(--u)); color: var(--gold); margin-top: calc(.8*var(--u)); }
+  #akhir .stat { font-size: calc(2.1*var(--u)); line-height: 1.45; margin-top: calc(1.4*var(--u)); color: #d5e4ff; }
+  #akhir ol { list-style: none; padding: 0; font-size: calc(2.4*var(--u)); font-variant-numeric: tabular-nums; }
+  #akhir li { display: grid; grid-template-columns: 1.6em 5em auto; gap: .6em; padding: .3em .6em; border-radius: .4em; }
+  #akhir li span:nth-child(2) { text-align: right; }
+  #akhir li.ini { background: var(--gold); color: var(--navy); }
+  #akhir .tengah { grid-column: 1 / -1; text-align: center; }
+
+  #bumper { position: fixed; inset: 0; display: none; overflow: hidden; background: #0b1430; }
+  #bumper.buka { display: block; }
+  /* Layar HP lebih lebar dari gambar: sisinya diisi gambar yang sama, diburamkan. */
+  #bumper::before { content: ""; position: absolute; inset: -40px; background: url(bumper.webp) center / cover; filter: blur(18px); }
+  #bumper:not(.siap) .tombol { animation: none; }
+  #bumper .pas { position: absolute; left: 50%; top: 50%; width: min(max(100vw, 177.7dvh), 193dvh); aspect-ratio: 1672 / 941; transform: translate(-50%, -50%); }
+  #bumper img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  /* Potongan tombol dari gambar yang sama, supaya tombolnya berdenyut. */
+  #bumper .tombol { clip-path: inset(69.2% 36% 18.2% 35.7% round 2.2% / 4%); transform-origin: 49.85% 75.4%; animation: denyut 1.1s ease-in-out infinite; }
+  #bumper .kecil { position: absolute; right: calc(2*var(--u)); bottom: calc(1.6*var(--u)); }
+  #bumper .hp { position: absolute; left: calc(3*var(--u)); bottom: calc(3*var(--u)); display: none; }
+  #bumper.hpbuka .hp { display: block; }
+  #putar { position: fixed; inset: 0; z-index: 10; display: none; align-items: center; justify-content: center; text-align: center; padding: 32px; background: var(--navy); font-size: 26px; line-height: 1.3; }
+  @media (pointer: coarse) {
+    .hud:not(#spanduk) { --u: min(1.3vw, 2.3dvh); }
+    #bumper.siap .kecil { display: none; }
+    #bumper .kecil { font-size: 16px; }
+  }
+  @media (pointer: coarse) and (orientation: portrait) { #putar { display: flex; } }
+  @media (prefers-reduced-motion: reduce) { .aksi, #bumper .tombol { animation: none; } }
+</style>
+<script type="importmap">{ "imports": { "three": "./three/build/three.module.min.js", "three/addons/": "./three/examples/jsm/" } }</script>
+<link rel="modulepreload" href="./three/build/three.module.min.js">
+<link rel="modulepreload" href="./three/examples/jsm/environments/RoomEnvironment.js">
+<link rel="modulepreload" href="./level.js">
+<link rel="modulepreload" href="./models.js">
+<link rel="modulepreload" href="./suara.js">
+<link rel="modulepreload" href="./game.js">
+<link rel="preload" as="image" href="./latar/fajar_27.webp" crossorigin="anonymous">
+<link rel="preload" as="image" href="./emblem.png" crossorigin="anonymous">
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="hud" id="kiri"><div class="kecil">Skor</div><div id="skor">0</div><div id="combo"></div></div>
+<div class="hud" id="target"><div id="ikon"></div><div class="kecil" id="sisa"></div></div>
+<div class="hud" id="kanan"><div class="kecil" id="waktu"></div><div id="ronde"></div><div id="nyawa"></div></div>
+<div class="hud" id="peluru"><b></b><b></b><span id="isi"></span></div>
+<div class="hud" id="spanduk"><h2></h2><p></p></div>
+<div class="layar" id="panel">
+  <div class="kartu"><h1 id="judul"></h1><p id="isiPanel"></p><div class="aksi" id="aksi"></div></div>
+  <div class="kartu hp" id="qr"><img class="qr" alt="QR halaman pistol"><span class="statusHp"></span></div>
+</div>
+<div class="layar" id="akhir">
+  <div class="kartu">
+    <h1 id="akhirJudul"></h1>
+    <div><div class="kecil">Skor kamu</div><div class="angka" id="akhirSkor"></div><div class="terbaik" id="akhirBest"></div><div class="stat" id="akhirStat"></div></div>
+    <div><div class="kecil">5 skor terbaik</div><ol id="papan"></ol></div>
+    <div class="tengah"><div class="aksi" id="akhirAksi"></div></div>
+  </div>
+</div>
+<div id="bumper" class="buka">
+  <div class="pas"><img src="bumper.webp" alt="Tembak Sendal Terbang. Tap to start"><img class="tombol" src="bumper.webp" alt=""></div>
+  <div class="kartu hp"><img class="qr" alt="QR halaman pistol"><span class="statusHp"></span></div>
+  <div class="kecil" id="petunjuk">Memuat…</div>
+</div>
+<div class="hud" id="bidik"><svg viewBox="0 0 100 100" fill="none" stroke="#fff" stroke-width="5"><circle cx="50" cy="50" r="34"/><path d="M50 2v22M50 76v22M2 50h22M76 50h22"/><circle cx="50" cy="50" r="4" fill="#ff4b3a" stroke="none"/></svg></div>
+<div id="putar">Putar HP ke samping untuk main</div>
+<script>
+  // Sebelum game siap, kegagalan apa pun ditulis di layar, bukan diam di "Memuat…".
+  const gagal = () => { if (!document.querySelector('#bumper.siap')) document.getElementById('petunjuk').textContent = 'Game gagal dimuat. Muat ulang, atau coba browser lain.'; };
+  addEventListener('error', gagal, true); addEventListener('unhandledrejection', gagal);
+</script>
+<script type="module" src="./game.js"></script>
+</body>
+</html>
