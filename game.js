@@ -582,7 +582,11 @@ if (!/^[a-z0-9]{10}$/.test(ruang || '')) {
   ruang = [...crypto.getRandomValues(new Uint8Array(10))].map((b) => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
   sessionStorage.setItem('ruang', ruang);
 }
-document.querySelectorAll('img.qr').forEach((e) => { e.src = `${RELAY.replace('ws', 'http')}/qr.svg?r=${ruang}`; });
+document.querySelectorAll('img.qr').forEach((e) => {
+  e.onload = () => { e.hidden = false; };
+  e.onerror = () => { e.hidden = true; }; // PC mati: tampilkan keterangannya saja
+  e.src = `${RELAY.replace('ws', 'http')}/qr.svg?r=${ruang}`;
+});
 let ws;
 const statusHp = (t) => document.querySelectorAll('.statusHp').forEach((e) => { e.textContent = t; });
 function kirim(o) { if (ws?.readyState === 1) ws.send(JSON.stringify(o)); }
