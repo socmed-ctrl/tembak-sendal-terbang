@@ -85,8 +85,17 @@
   /* Potongan tombol dari gambar yang sama, supaya tombolnya berdenyut. */
   #bumper .tombol { clip-path: inset(69.2% 36% 18.2% 35.7% round 2.2% / 4%); transform-origin: 49.85% 75.4%; animation: denyut 1.1s ease-in-out infinite; }
   #bumper .kecil { position: absolute; right: calc(2*var(--u)); bottom: calc(1.6*var(--u)); }
-  #bumper .hp { position: absolute; left: calc(3*var(--u)); bottom: calc(3*var(--u)); display: none; }
-  #bumper.hpbuka .hp { display: block; }
+
+  /* Layar pindai QR, muncul di atas bumper sebelum level 1. */
+  #gabung { background: rgba(5, 10, 40, .82); }
+  #gabung .kartu { display: grid; grid-template-columns: auto auto; gap: calc(2.4*var(--u)) calc(4.5*var(--u)); align-items: center; text-align: left; }
+  #gabung img { width: calc(31*var(--u)); height: calc(31*var(--u)); background: #fff; border-radius: calc(1.2*var(--u)); display: block; }
+  #gabung img[hidden] { visibility: hidden; }
+  #gabung ol { padding-left: 1.2em; margin-top: calc(2*var(--u)); font-size: calc(2.6*var(--u)); line-height: 1.5; }
+  #gabung .kecil { margin-top: calc(1.4*var(--u)); color: #d5e4ff; }
+  #gabung .status { margin-top: calc(2*var(--u)); font-size: calc(2.6*var(--u)); color: var(--gold); }
+  #gabung .tengah { grid-column: 1 / -1; text-align: center; }
+  #gabung .aksi { margin-top: 0; }
   #putar { position: fixed; inset: 0; z-index: 10; display: none; align-items: center; justify-content: center; text-align: center; padding: 32px; background: var(--navy); font-size: 26px; line-height: 1.3; }
   @media (pointer: coarse) {
     .hud:not(#spanduk) { --u: min(1.3vw, 2.3dvh); }
@@ -102,7 +111,7 @@
 <link rel="modulepreload" href="./level.js">
 <link rel="modulepreload" href="./models.js">
 <link rel="modulepreload" href="./suara.js">
-<link rel="modulepreload" href="./game.js">
+<link rel="modulepreload" href="./game.js?v=2">
 <link rel="preload" as="image" href="./latar/fajar_27.webp" crossorigin="anonymous">
 <link rel="preload" as="image" href="./emblem.png" crossorigin="anonymous">
 </head>
@@ -127,8 +136,19 @@
 </div>
 <div id="bumper" class="buka">
   <div class="pas"><img src="bumper.webp" alt="Tembak Sendal Terbang. Tap to start"><img class="tombol" src="bumper.webp" alt=""></div>
-  <div class="kartu hp"><img class="qr" alt="QR halaman pistol"><span class="statusHp"></span></div>
   <div class="kecil" id="petunjuk">Memuat…</div>
+</div>
+<div class="layar" id="gabung">
+  <div class="kartu">
+    <img class="qr" alt="QR untuk menyambungkan HP">
+    <div>
+      <h1>Scan, HP jadi pistol</h1>
+      <ol><li>Arahkan kamera HP ke QR</li><li>Tekan Aktifkan pistol</li><li>Bidik dengan menggerakkan HP</li></ol>
+      <p class="kecil">Untuk iPhone dan Android yang punya sensor gerak.</p>
+      <p class="status" id="gabungStatus" role="status">Menyiapkan sambungan…</p>
+    </div>
+    <div class="tengah"><div class="aksi" id="gabungAksi"></div></div>
+  </div>
 </div>
 <div class="hud" id="bidik"><svg viewBox="0 0 100 100" fill="none" stroke="#fff" stroke-width="5"><circle cx="50" cy="50" r="34"/><path d="M50 2v22M50 76v22M2 50h22M76 50h22"/><circle cx="50" cy="50" r="4" fill="#ff4b3a" stroke="none"/></svg></div>
 <div id="putar">Putar HP ke samping untuk main</div>
@@ -137,6 +157,6 @@
   const gagal = () => { if (!document.querySelector('#bumper.siap')) document.getElementById('petunjuk').textContent = 'Game gagal dimuat. Muat ulang, atau coba browser lain.'; };
   addEventListener('error', gagal, true); addEventListener('unhandledrejection', gagal);
 </script>
-<script type="module" src="./game.js"></script>
+<script type="module" src="./game.js?v=2"></script>
 </body>
 </html>

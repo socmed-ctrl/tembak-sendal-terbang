@@ -201,7 +201,7 @@ function panel(judul, teks, aksi, qr = false) {
   $('panel').classList.add('buka');
   tahan = 0.7;
 }
-const tutup = () => { for (const id of ['panel', 'akhir', 'bumper']) $(id).classList.remove('buka'); };
+const tutup = () => { for (const id of ['panel', 'akhir', 'bumper', 'gabung']) $(id).classList.remove('buka'); };
 
 function menu() {
   tutup(); bersihkan();
@@ -211,6 +211,20 @@ function menu() {
   tahan = 0.7;
   sfx.ambien();
   hud();
+}
+// Layar pindai QR sebelum level 1. Dilewati bila HP sudah tersambung, bila server pistol mati,
+// dan di HP atau tablet, karena layarnya sendiri sudah bisa diketuk untuk menembak.
+let pads = 0, relayMati = false;
+function gabung() {
+  if (pads || relayMati || matchMedia('(pointer: coarse)').matches) return mulaiBaru();
+  state = 'gabung';
+  $('gabung').classList.add('buka');
+  tahan = 0.7;
+  tulisGabung();
+}
+function tulisGabung() {
+  $('gabungStatus').textContent = pads ? (pads > 1 ? `${pads} HP tersambung` : 'HP tersambung') : relayMati ? 'Sambungan HP sedang tidak tersedia' : ws?.readyState === 1 ? 'Menunggu HP…' : 'Menyiapkan sambungan…';
+  $('gabungAksi').textContent = pads ? 'Tekan TEMBAK di HP untuk mulai' : 'Klik untuk main pakai mouse';
 }
 function bersihkan() {
   for (const o of [...flying, ...falling]) scene.remove(o.g);
@@ -363,7 +377,8 @@ function tembak() {
   sfx.mulai();
   if (state !== 'main') {
     if (tahan > 0) return;
-    if (state === 'menu') mulaiBaru();
+    if (state === 'menu') gabung();
+    else if (state === 'gabung') mulaiBaru();
     else if (state === 'selesai') tamatGame ? menu() : mulaiBaru();
     else if (state === 'lanjut') { nyawa = KESEMPATAN; mulaiRonde(ronde + 1); }
     else if (state === 'ulang') { skor = skorAwal; mulaiRonde(ronde); }
@@ -569,7 +584,6 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyF') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
   if (e.code === 'KeyP') jeda();
   if (e.code === 'KeyM') sfx.bisu();
-  if (e.code === 'KeyH' && state === 'menu') $('bumper').classList.toggle('hpbuka');
   if (e.code === 'Space') tembak();
 });
 
@@ -593,21 +607,21 @@ function kirim(o) { if (ws?.readyState === 1) ws.send(JSON.stringify(o)); }
 function sambung() {
   ws = new WebSocket(`${RELAY}/ws?role=game&r=${ruang}`);
   ws.onopen = () => {
-    jedaSambung = 1000;
+    jedaSambung = 1000; relayMati = false; tulisGabung();
     document.querySelectorAll('img.qr').forEach((e) => { if (!e.naturalWidth) e.src = e.src; });
   };
   ws.onmessage = (e) => {
     const m = JSON.parse(e.data);
     if ('pads' in m) {
       statusHp(m.pads ? 'Pistol HP tersambung' : 'Scan dengan HP untuk jadi pistol');
-      if (m.pads) $('bumper').classList.remove('hpbuka');
+      pads = m.pads; tulisGabung();
       if (state !== 'memuat') hud();
     }
     if (m.a) arahkan(m.a[0], m.a[1]);
     if (m.f) { aim.x = aim.tx; aim.y = aim.ty; tembak(); }
     if (m.jeda) jeda();
   };
-  ws.onclose = () => { statusHp('Pistol HP belum tersedia, mencoba lagi…'); setTimeout(sambung, jedaSambung); jedaSambung = Math.min(30000, jedaSambung * 2); };
+  ws.onclose = () => { pads = 0; relayMati = true; tulisGabung(); statusHp('Pistol HP belum tersedia, mencoba lagi…'); setTimeout(sambung, jedaSambung); jedaSambung = Math.min(30000, jedaSambung * 2); };
 }
 sambung();
 
@@ -621,7 +635,7 @@ frog.visible = hujan.visible = kunang.visible = true;
 renderer.render(scene, camera);
 scene.remove(contoh);
 
-$('petunjuk').textContent = 'F layar penuh \u00a0 H pakai HP';
+$('petunjuk').textContent = 'F layar penuh';
 $('bumper').classList.add('siap');
 menu();
 muatSisa();
