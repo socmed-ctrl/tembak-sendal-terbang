@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { sandalFactory, makePair, makeGun, makeFrog, makeMahkota } from './models.js?v=3';
+import { sandalFactory, makePair, makeGun, makeFrog, makeMahkota } from './models.js?v=4';
 import { LEVEL, letak as jalur } from './level.js';
 import * as sfx from './suara.js';
 

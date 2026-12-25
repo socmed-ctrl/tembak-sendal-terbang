@@ -40,7 +40,7 @@ function strapTexture(emblem, withText) {
     }
     if (withText) {
       g.fillStyle = RED; g.font = '900 108px "Arial Black", Arial, sans-serif'; g.textBaseline = 'middle';
-      g.textAlign = 'center'; g.fillStyle = '#ffc52e'; g.fillText('DST STUDIO', w / 2, h / 2 + 5, 700);
+      g.textAlign = 'center'; g.fillStyle = '#ffc52e'; g.fillText('SELLOW SANDAL', w / 2, h / 2 + 5, 600);
     } else {
       g.strokeStyle = '#2b57cf'; g.lineWidth = 9; g.beginPath();
       for (let x = 0; x <= w; x += 6) g.lineTo(x, h / 2 + Math.sin(x / 34) * 26);
