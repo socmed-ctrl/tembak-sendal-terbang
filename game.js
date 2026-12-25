@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { sandalFactory, makePair, makeGun, makeFrog, makeMahkota } from './models.js';
+import { sandalFactory, makePair, makeGun, makeFrog, makeMahkota } from './models.js?v=3';
 import { LEVEL, letak as jalur } from './level.js';
 import * as sfx from './suara.js';
 
@@ -46,7 +46,7 @@ async function muatSisa() {
     if (state === 'main' && ronde === i && latar[i]) bg.material.uniforms.b.value = latar[i];
   }
 }
-const emblem = (await loader.loadAsync('emblem.png')).image;
+const emblem = null;
 
 const bg = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
   depthTest: false, depthWrite: false, toneMapped: false,
@@ -572,6 +572,7 @@ ukuran();
 const arahkan = (x, y) => { aim.tx = clamp(x, -1, 1); aim.ty = clamp(y, -1, 1); };
 addEventListener('pointermove', (e) => arahkan((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2));
 addEventListener('pointerdown', (e) => {
+  if (e.target.closest?.('a')) return; // tautan DST Studio, bukan tembakan
   arahkan((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2);
   aim.x = aim.tx; aim.y = aim.ty;
   tembak();

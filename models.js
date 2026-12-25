@@ -39,14 +39,8 @@ function strapTexture(emblem, withText) {
       g.beginPath(); g.moveTo(x, 8); g.lineTo(x, 34); g.moveTo(x, h - 34); g.lineTo(x, h - 8); g.stroke();
     }
     if (withText) {
-      const s = 104;
-      const e = document.createElement('canvas'); e.width = e.height = s;
-      const q = e.getContext('2d');
-      q.drawImage(emblem, 0, 0, s, s);
-      q.globalCompositeOperation = 'source-in'; q.fillStyle = RED; q.fillRect(0, 0, s, s);
-      g.drawImage(e, 205, 44);
       g.fillStyle = RED; g.font = '900 108px "Arial Black", Arial, sans-serif'; g.textBaseline = 'middle';
-      g.fillText('SWALLOW', 318, h / 2 + 5, 520);
+      g.textAlign = 'center'; g.fillStyle = '#ffc52e'; g.fillText('DST STUDIO', w / 2, h / 2 + 5, 700);
     } else {
       g.strokeStyle = '#2b57cf'; g.lineWidth = 9; g.beginPath();
       for (let x = 0; x <= w; x += 6) g.lineTo(x, h / 2 + Math.sin(x / 34) * 26);
