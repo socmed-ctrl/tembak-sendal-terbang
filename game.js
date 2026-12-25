@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { sandalFactory, makePair, makeGun, makeFrog, makeMahkota } from './models.js?v=4';
+import { sandalFactory, makePair, makeGun, makeFrog, makeMahkota } from './models.js?v=5';
 import { LEVEL, letak as jalur } from './level.js';
 import * as sfx from './suara.js';
 
@@ -244,6 +244,7 @@ function mulaiRonde(i) {
   $('spanduk').classList.add('buka');
   sfx.ambien(l.ambien);
   state = 'main'; tutup(); hud();
+  window.hitung?.('level', i + 1);
 }
 function mulaiBaru() { skor = 0; nyawa = KESEMPATAN; stat = { tembak: 0, kena: 0, combo: 0 }; mulaiRonde(0); }
 function akhirRonde(lulus) {
@@ -267,6 +268,7 @@ function akhirRonde(lulus) {
 let tamatGame = false;
 function akhirGame(tamat) {
   state = 'selesai'; tamatGame = tamat;
+  if (tamat) window.hitung?.('tamat');
   $('akhirAksi').textContent = tamat ? 'Tembak untuk main lagi' : 'Tembak untuk mulai dari level 1';
   const lama = papan[0]?.skor || 0, ini = { skor, level: ronde + 1 };
   if (skor > 0) papan = [...papan, ini].sort((a, b) => b.skor - a.skor).slice(0, 5);
@@ -613,6 +615,7 @@ function sambung() {
   };
   ws.onmessage = (e) => {
     const m = JSON.parse(e.data);
+    if (!('pads' in m)) window.hitung?.('gerak', e.data);
     if ('pads' in m) {
       statusHp(m.pads ? 'Pistol HP tersambung' : 'Scan dengan HP untuk jadi pistol');
       pads = m.pads; tulisGabung();
